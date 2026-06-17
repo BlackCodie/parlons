@@ -10678,7 +10678,7 @@ const KEY="parlons_fr_v1";
 const todayStr=()=>new Date().toISOString().slice(0,10);
 const DAY=86400000;
 const DEFAULT={name:"Iliana",cefr:"A1",xp:0,streak:0,lastDay:null,daysActive:[],goal:400,todayXP:0,todayDate:todayStr(),
-  skill:{vocab:{c:0,w:0},grammar:{c:0,w:0},verbs:{c:0,w:0},phrases:{c:0,w:0}},history:[],mem:{},patterns:{},conf:{},muted:false,bestCombo:0,lessons:{}};
+  skill:{vocab:{c:0,w:0},grammar:{c:0,w:0},verbs:{c:0,w:0},phrases:{c:0,w:0}},history:[],mem:{},patterns:{},conf:{},muted:false,bestCombo:0,lessons:{},voiceURI:""};
 let S=load();S.name="Iliana";if(S.goal<200)S.goal=400;
 function load(){for(const k of [KEY]){try{const r=JSON.parse(localStorage.getItem(k));if(r)return Object.assign(JSON.parse(JSON.stringify(DEFAULT)),r);}catch(e){}}return JSON.parse(JSON.stringify(DEFAULT));}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
@@ -10732,7 +10732,7 @@ function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show"
 function esc(s){return String(s).replace(/'/g,"\\'");}
 function norm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s+/g," ").replace(/[.!?]+$/,"");}
 let deVoice=null;
-function loadVoices(){const v=speechSynthesis.getVoices();deVoice=v.find(x=>x.lang==="fr-FR")||v.find(x=>x.lang&&x.lang.startsWith("fr"))||null;}
+function frVoices(){const v=(window.speechSynthesis?speechSynthesis.getVoices():[])||[];let fr=v.filter(x=>x.lang&&x.lang.toLowerCase().indexOf("fr")===0);return fr.length?fr:v;}function vscore(x){let s=0;const n=(x.name||"").toLowerCase();if(x.lang==="fr-FR")s+=3;else if(x.lang&&x.lang.toLowerCase().indexOf("fr")===0)s+=1;if(/am[ée]lie/.test(n))s+=6;if(/(premium|enhanced)/.test(n))s+=5;if(/(siri|audrey|thomas|marie|aaron|nicolas|jacques)/.test(n))s+=2;if(/(compact|eloquence|fred|whisper)/.test(n))s-=5;return s;}function pickVoice(){const v=(window.speechSynthesis?speechSynthesis.getVoices():[])||[];if(!v.length){deVoice=null;return;}if(S.voiceURI){const m=v.find(x=>x.voiceURI===S.voiceURI);if(m){deVoice=m;return;}}const fr=frVoices().slice().sort((a,b)=>vscore(b)-vscore(a));deVoice=fr[0]||null;}function loadVoices(){pickVoice();}window.setVoice=function(u){S.voiceURI=u;save();pickVoice();try{speechSynthesis.cancel();var ut=new SpeechSynthesisUtterance("Bonjour, je parle français.");ut.lang="fr-FR";ut.rate=0.9;if(deVoice)ut.voice=deVoice;speechSynthesis.speak(ut);}catch(e){}toast("Voice changed");};
 if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
 function speak(text){if(!("speechSynthesis" in window))return toast("Speech not supported here");speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="fr-FR";u.rate=0.9;if(deVoice)u.voice=deVoice;speechSynthesis.speak(u);}
 window.speak=speak;
@@ -10926,6 +10926,7 @@ function viewInsights(){
     <div class="glass card"><div class="sec-label" style="margin:0 0 10px;">Settings</div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;"><span style="font-weight:700;">Daily goal</span><div>${[250,400,600].map(g=>`<span class="pill" style="cursor:pointer;${S.goal===g?'background:var(--accent);border-color:var(--accent);':''}" onclick="setGoal(${g})">${g} XP</span>`).join("")}</div></div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;"><span style="font-weight:700;">Sound effects</span><span class="pill" style="cursor:pointer;${!S.muted?'background:var(--accent);border-color:var(--accent);':''}" onclick="toggleMute()">${S.muted?'🔇 Off':'🔊 On'}</span></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;"><span style="font-weight:700;">Voice</span>${(function(){var vs=frVoices();if(!vs.length)return '<span style=\'color:var(--txt-faint);font-size:12px;\'>tap a word first, then reopen</span>';return '<select onchange="setVoice(this.value)" style="max-width:62%;padding:8px 10px;border-radius:10px;background:var(--glass-strong);color:var(--txt);border:1px solid var(--stroke);font-size:13px;">'+vs.map(function(x){return '<option value="'+x.voiceURI+'"'+(x.voiceURI===S.voiceURI?' selected':'')+'>'+x.name+' ('+x.lang+')</option>';}).join('')+'</select>';})()}</div>
       <div style="display:flex;gap:10px;margin-top:14px;"><button class="btn ghost" style="flex:1;" onclick="exportProgress()">\u2193 Backup</button><label class="btn ghost" style="flex:1;text-align:center;cursor:pointer;">\u2191 Restore<input type="file" accept="application/json,.json" style="display:none" onchange="importProgress(this)"></label></div>
       <button class="btn ghost" style="margin-top:16px;" onclick="resetAll()">Reset all progress</button></div></div>`;
 }
